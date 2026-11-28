@@ -33,7 +33,12 @@ const previousDay = computed(() => selectedDate.value.minus({ days: 1 }));
 const nextDay = computed(() => selectedDate.value.plus({ days: 1 }));
 
 const handleChange = () => {
-  selectedDate.value = DateTime.fromISO(customDate.value).startOf('day');
+  const dateTime = DateTime.fromISO(customDate.value).startOf('day');
+  if (!dateTime.isValid) {
+    return;
+  }
+
+  selectedDate.value = dateTime;
   dailyQuestion.value = loadQuestion(selectedDate.value);
   totalDays.value = getDaysInYear(selectedDate.value);
 };
@@ -97,7 +102,7 @@ onBeforeUnmount(() => {
         <button :class="['btn', theme]" type="button"
                 :aria-label="$t('previousDay')"
                 :title="$t('previousDay')"
-                @click="refreshContent(previousDay)"><
+                @click="refreshContent(previousDay)">&lt;
         </button>
         <button :class="['btn', theme]" type="button"
                 @click="refreshContent(getToday())">{{ $t('today') }}
@@ -105,7 +110,7 @@ onBeforeUnmount(() => {
         <button :class="['btn', theme]" type="button"
                 :aria-label="$t('nextDay')"
                 :title="$t('nextDay')"
-                @click="refreshContent(nextDay)">>
+                @click="refreshContent(nextDay)">&gt;
         </button>
       </div>
     </form>

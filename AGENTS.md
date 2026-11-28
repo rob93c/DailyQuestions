@@ -21,12 +21,13 @@ Daily Questions is a Vue 3 + TypeScript single-page application that presents on
 
 - Install dependencies: `npm install`
 - Start the local development server: `npm run dev`
+- Run tests: `npm test`
+- Lint the codebase: `npm run lint`
+- Type-check TypeScript 7 modules: `npm run typecheck` (Vue single-file components are linted and compiled by the production build)
 - Build the production output: `npm run build`
 - Preview the production build: `npm run preview`
 
 The development server is configured for `http://localhost:5173/`.
-
-There are currently no lint or test scripts.
 
 ## Technology Stack
 
@@ -134,9 +135,12 @@ The CI workflow:
 1. Checks out the repository.
 2. Uses Node.js 26.
 3. Runs `npm ci`.
-4. Runs `npm run build`.
+4. Runs `npm test`.
+5. Runs `npm run lint`.
+6. Runs `npm run typecheck`.
+7. Runs `npm run build`.
 
-Pull requests should pass the production build before merge.
+Pull requests should pass all tests, linting, TypeScript checks, and the production build before merge.
 
 ## Deployment
 
@@ -157,9 +161,7 @@ The deployment flow assumes `npm run build` has created `dist/` before Caddy sta
 
 Before finishing a change, run the smallest relevant validation:
 
-- For application changes: `npm run build`
+- For application changes: `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`
 - For UI or date behavior changes: also run `npm run dev` and manually verify the affected interaction in a browser.
 - For PWA, manifest, or service-worker changes: rebuild, run the production preview, and manually verify installation and offline or reload behavior in a browser.
 - For dependency or lockfile changes: use `npm ci` or `npm install` consistently with the package manifest.
-
-No automated lint or test suite is configured in the repository.

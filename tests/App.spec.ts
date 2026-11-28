@@ -1,0 +1,44 @@
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
+import App from '../src/App.vue';
+import english from '../src/locales/en.json';
+import italian from '../src/locales/it.json';
+
+describe('App locale selection', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+      }),
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('updates translated content and persists the selected locale', async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      fallbackLocale: 'en',
+      messages: { en: english, it: italian },
+      datetimeFormats: {
+        en: { long: { month: 'long', day: 'numeric', weekday: 'long' } },
+        it: { long: { month: 'long', day: 'numeric', weekday: 'long' } },
+      },
+    });
+    const wrapper = mount(App, { global: { plugins: [i18n] } });
+
+    await wrapper.get('#locale-selector').setValue('it');
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.get('label[for="date"]').text()).toContain(italian.specificDate.trim());
+    expect(wrapper.find<HTMLSelectElement>('#locale-selector').element.value).toBe('it');
+    expect(localStorage.getItem('preferred-locale')).toBe('it');
+  });
+});
