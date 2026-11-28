@@ -1,6 +1,8 @@
 import { createApp } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { useStorage } from '@vueuse/core'
+import { registerSW } from 'virtual:pwa-register'
+import '@fontsource-variable/cabin/wght.css'
 import './style.css'
 import App from './App.vue'
 import en_translations from './locales/en.json'
@@ -41,3 +43,4 @@ const i18n = createI18n({
 });
 
 createApp(App).use(i18n).mount('#app')
+registerSW({ immediate: true })

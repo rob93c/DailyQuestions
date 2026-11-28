@@ -23,6 +23,10 @@
 	log_append request_id {http.request.header.X-Railway-Request-Id}
 	log_append device_user_agent {http.request.header.User-Agent}
 
+	header / Cache-Control "no-cache"
+	header /index.html Cache-Control "no-cache"
+	header /sw.js Cache-Control "no-cache"
+
 	respond /health 200
 
 	root * dist
