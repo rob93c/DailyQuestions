@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import DailyQuestion from '../src/components/DailyQuestion.vue';
@@ -35,6 +35,8 @@ const createTouchEvent = (type: 'touchstart' | 'touchend', x: number, y: number)
 };
 
 describe('DailyQuestion', () => {
+  enableAutoUnmount(afterEach);
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2024-02-28T12:00:00Z'));

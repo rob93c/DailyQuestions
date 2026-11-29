@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import App from '../src/App.vue';
@@ -6,20 +6,20 @@ import english from '../src/locales/en.json';
 import italian from '../src/locales/it.json';
 
 describe('App locale selection', () => {
+  enableAutoUnmount(afterEach);
+
   beforeEach(() => {
     localStorage.clear();
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: vi.fn().mockReturnValue({
-        matches: false,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }),
-    });
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('updates translated content and persists the selected locale', async () => {
@@ -62,16 +62,13 @@ describe('App locale selection', () => {
   it('uses the system dark theme and updates it when the preference changes', async () => {
     let changeListener: ((event: MediaQueryListEvent) => void) | undefined;
     const removeEventListener = vi.fn();
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: vi.fn().mockImplementation(() => ({
-        matches: true,
-        addEventListener: vi.fn((_type: string, listener: (event: MediaQueryListEvent) => void) => {
-          changeListener = listener;
-        }),
-        removeEventListener,
-      })),
-    });
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({
+      matches: true,
+      addEventListener: vi.fn((_type: string, listener: (event: MediaQueryListEvent) => void) => {
+        changeListener = listener;
+      }),
+      removeEventListener,
+    })));
     const i18n = createI18n({
       legacy: false,
       locale: 'en',
