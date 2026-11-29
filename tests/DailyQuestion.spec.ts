@@ -43,6 +43,11 @@ describe('DailyQuestion', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
+    delete (navigator as Partial<Navigator>).share;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    });
     window.history.replaceState(null, '', '/');
   });
 
@@ -136,6 +141,78 @@ describe('DailyQuestion', () => {
     const wrapper = mountDailyQuestion('en', 'light');
 
     expect(wrapper.get('button.btn').classes()).toContain('light');
+  });
+
+  it('shares the selected question with its date and link, and updates the URL', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: share,
+    });
+    const wrapper = mountDailyQuestion();
+
+    await wrapper.get('button[aria-label="Share"]').trigger('click');
+
+    expect(window.location.search).toBe('?date=2024-02-28');
+    expect(share).toHaveBeenCalledWith({
+      title: document.title,
+      text: `2024-02-28: ${english.questions['2']['28']}`,
+      url: window.location.href,
+    });
+  });
+
+  it('shares the Italian question with a localized date format', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: share,
+    });
+    const wrapper = mountDailyQuestion('it');
+
+    await wrapper.get('button[aria-label="Condividi"]').trigger('click');
+
+    expect(share).toHaveBeenCalledWith({
+      title: document.title,
+      text: `28-02-2024: ${italian.questions['2']['28']}`,
+      url: window.location.href,
+    });
+  });
+
+  it('shows the localized share label', async () => {
+    const wrapper = mountDailyQuestion('it');
+
+    expect(wrapper.get('button[aria-label="Condividi"]').text()).toBe('Condividi');
+  });
+
+  it('copies the selected question and link when Web Share is unavailable', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const wrapper = mountDailyQuestion();
+
+    await wrapper.get('button[aria-label="Share"]').trigger('click');
+
+    expect(window.location.search).toBe('?date=2024-02-28');
+    expect(writeText).toHaveBeenCalledWith(
+      `2024-02-28: ${english.questions['2']['28']}\n${window.location.href}`,
+    );
+  });
+
+  it('copies the Italian question and link when Web Share is unavailable', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const wrapper = mountDailyQuestion('it');
+
+    await wrapper.get('button[aria-label="Condividi"]').trigger('click');
+
+    expect(writeText).toHaveBeenCalledWith(
+      `28-02-2024: ${italian.questions['2']['28']}\n${window.location.href}`,
+    );
   });
 
   it('initializes from the URL date and replaces it on date changes', async () => {

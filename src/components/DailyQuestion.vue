@@ -152,6 +152,35 @@ const onPopstate = () => {
   refreshContent(date ?? getToday(), false);
 };
 
+const copyQuestion = async (text: string, url: string) => {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+  }
+};
+
+const shareCurrentQuestion = async () => {
+  updateUrl(selectedDate.value);
+
+  const dateFormat = locale.value === 'en' ? 'yyyy-MM-dd' : 'dd-MM-yyyy';
+  const shareData = {
+    title: document.title,
+    text: `${selectedDate.value.toFormat(dateFormat)}: ${dailyQuestion.value}`,
+    url: window.location.href,
+  };
+
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData);
+    } else {
+      await copyQuestion(shareData.text, shareData.url);
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return;
+    }
+  }
+};
+
 onMounted(() => {
   const initialQueryDate = new URLSearchParams(window.location.search).get('date');
   if (initialQueryDate && !parseDate(initialQueryDate)) {
@@ -199,6 +228,11 @@ onBeforeUnmount(() => {
                   @click="refreshContent(getToday())">{{ $t('today') }}
           </button>
           <button :class="['btn', theme]" type="button"
+                  :aria-label="$t('share')"
+                  :title="$t('share')"
+                  @click="shareCurrentQuestion">{{ $t('share') }}
+          </button>
+          <button :class="['btn', theme]" type="button"
                   :aria-label="$t('nextDay')"
                   :title="$t('nextDay')"
                   @click="refreshContent(nextDay)">&gt;
@@ -231,6 +265,13 @@ form {
   display: flex;
   justify-content: center;
   gap: 1em;
+}
+
+@media (max-width: 480px) {
+  .button-row {
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
 }
 
 button {
