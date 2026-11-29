@@ -40,6 +40,7 @@ let selectedDate = ref<DateTime>(initialDate);
 let intro = ref(getIntro(initialDate));
 let dailyQuestion = ref(loadQuestion(initialDate));
 let customDate = ref<string>(initialDate.toFormat('yyyy-MM-dd'));
+const shareError = ref(false);
 const previousDay = computed(() => selectedDate.value.minus({ days: 1 }));
 const nextDay = computed(() => selectedDate.value.plus({ days: 1 }));
 
@@ -153,12 +154,15 @@ const onPopstate = () => {
 };
 
 const copyQuestion = async (text: string, url: string) => {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(`${text}\n${url}`);
+  if (!navigator.clipboard?.writeText) {
+    throw new Error('Clipboard API is unavailable');
   }
+
+  await navigator.clipboard.writeText(`${text}\n${url}`);
 };
 
 const shareCurrentQuestion = async () => {
+  shareError.value = false;
   updateUrl(selectedDate.value);
 
   const dateFormat = locale.value === 'en' ? 'yyyy-MM-dd' : 'dd-MM-yyyy';
@@ -168,15 +172,25 @@ const shareCurrentQuestion = async () => {
     url: window.location.href,
   };
 
-  try {
-    if (navigator.share) {
+  if (navigator.share) {
+    try {
       await navigator.share(shareData);
-    } else {
-      await copyQuestion(shareData.text, shareData.url);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
+
+      try {
+        await copyQuestion(shareData.text, shareData.url);
+      } catch {
+        shareError.value = true;
+      }
     }
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      return;
+  } else {
+    try {
+      await copyQuestion(shareData.text, shareData.url);
+    } catch {
+      shareError.value = true;
     }
   }
 };
@@ -240,6 +254,9 @@ onBeforeUnmount(() => {
         </div>
       </form>
     </div>
+    <p v-if="shareError" class="share-error" role="alert">
+      {{ $t('shareError') }}
+    </p>
   </div>
 </template>
 
@@ -265,6 +282,10 @@ form {
   display: flex;
   justify-content: center;
   gap: 1em;
+}
+
+.share-error {
+  color: #b00020;
 }
 
 @media (max-width: 480px) {

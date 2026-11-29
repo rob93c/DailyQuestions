@@ -4,6 +4,7 @@
     "previousDay": "Vai al giorno precedente",
     "nextDay": "Vai al giorno successivo",
     "share": "Condividi",
+    "shareError": "Impossibile condividere o copiare la domanda. Riprova.",
     "futureQuestion": "Impaziente? Stai sbirciando la domanda di {date}:",
     "pastQuestion": "La domanda di {date} era:",
     "todayQuestion": "Preparati a rispondere! La domanda di oggi è:",

@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import DailyQuestion from '../src/components/DailyQuestion.vue';
@@ -176,6 +176,60 @@ describe('DailyQuestion', () => {
       text: `28-02-2024: ${italian.questions['2']['28']}`,
       url: window.location.href,
     });
+  });
+
+  it('falls back to copying when Web Share fails', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('Share failed', 'DataError'));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const wrapper = mountDailyQuestion();
+
+    await wrapper.get('button[aria-label="Share"]').trigger('click');
+    await flushPromises();
+
+    expect(share).toHaveBeenCalledOnce();
+    expect(writeText).toHaveBeenCalledWith(
+      `2024-02-28: ${english.questions['2']['28']}\n${window.location.href}`,
+    );
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('shows a localized error when sharing and clipboard fallback fail', async () => {
+    const share = vi.fn().mockRejectedValue(new Error('Share failed'));
+    const writeText = vi.fn().mockRejectedValue(new Error('Clipboard failed'));
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const wrapper = mountDailyQuestion('it');
+
+    await wrapper.get('button[aria-label="Condividi"]').trigger('click');
+    await flushPromises();
+
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(wrapper.get('[role="alert"]').text()).toBe(italian.shareError);
+  });
+
+  it('keeps Web Share cancellation silent without copying', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError'));
+    const writeText = vi.fn();
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const wrapper = mountDailyQuestion();
+
+    await wrapper.get('button[aria-label="Share"]').trigger('click');
+    await flushPromises();
+
+    expect(writeText).not.toHaveBeenCalled();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
   it('shows the localized share label', async () => {
