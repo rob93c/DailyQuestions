@@ -13,6 +13,7 @@ describe('App locale selection', () => {
       value: vi.fn().mockReturnValue({
         matches: false,
         addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
       }),
     });
   });
@@ -40,5 +41,50 @@ describe('App locale selection', () => {
     expect(wrapper.get('label[for="date"]').text()).toContain(italian.specificDate.trim());
     expect(wrapper.find<HTMLSelectElement>('#locale-selector').element.value).toBe('it');
     expect(localStorage.getItem('preferred-locale')).toBe('it');
+  });
+
+  it('renders all supported locale options and the GitHub link', () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      fallbackLocale: 'en',
+      messages: { en: english, it: italian },
+    });
+    const wrapper = mount(App, { global: { plugins: [i18n] } });
+
+    expect(wrapper.findAll('#locale-selector option').map((option) => option.text())).toEqual([
+      'English',
+      'Italiano',
+    ]);
+    expect(wrapper.get('a[href="https://github.com/rob93c/DailyQuestions"]').attributes('target')).toBe('_blank');
+  });
+
+  it('uses the system dark theme and updates it when the preference changes', async () => {
+    let changeListener: ((event: MediaQueryListEvent) => void) | undefined;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockImplementation(() => ({
+        matches: true,
+        addEventListener: vi.fn((_type: string, listener: (event: MediaQueryListEvent) => void) => {
+          changeListener = listener;
+        }),
+        removeEventListener: vi.fn(),
+      })),
+    });
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      fallbackLocale: 'en',
+      messages: { en: english, it: italian },
+    });
+    const wrapper = mount(App, { global: { plugins: [i18n] } });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.get('img.github').attributes('src')).toBe('/assets/dark-github.svg');
+
+    changeListener?.({ matches: false } as MediaQueryListEvent);
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.get('img.github').attributes('src')).toBe('/assets/light-github.svg');
   });
 });
