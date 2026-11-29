@@ -61,6 +61,7 @@ describe('App locale selection', () => {
 
   it('uses the system dark theme and updates it when the preference changes', async () => {
     let changeListener: ((event: MediaQueryListEvent) => void) | undefined;
+    const removeEventListener = vi.fn();
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       value: vi.fn().mockImplementation(() => ({
@@ -68,7 +69,7 @@ describe('App locale selection', () => {
         addEventListener: vi.fn((_type: string, listener: (event: MediaQueryListEvent) => void) => {
           changeListener = listener;
         }),
-        removeEventListener: vi.fn(),
+        removeEventListener,
       })),
     });
     const i18n = createI18n({
@@ -86,5 +87,8 @@ describe('App locale selection', () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.get('img.github').attributes('src')).toBe('/assets/light-github.svg');
+
+    wrapper.unmount();
+    expect(removeEventListener).toHaveBeenCalledWith('change', changeListener);
   });
 });
