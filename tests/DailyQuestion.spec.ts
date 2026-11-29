@@ -25,6 +25,15 @@ const mountDailyQuestion = (locale = 'en', theme = 'dark') => {
   });
 };
 
+const createTouchEvent = (type: 'touchstart' | 'touchend', x: number, y: number) => {
+  const event = new Event(type, { bubbles: true });
+  Object.defineProperties(event, {
+    touches: { value: type === 'touchstart' ? [{ clientX: x, clientY: y }] : [] },
+    changedTouches: { value: [{ clientX: x, clientY: y }] },
+  });
+  return event;
+};
+
 describe('DailyQuestion', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -34,6 +43,7 @@ describe('DailyQuestion', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
+    window.history.replaceState(null, '', '/');
   });
 
   it('navigates between dates and updates the year length', async () => {
@@ -126,5 +136,71 @@ describe('DailyQuestion', () => {
     const wrapper = mountDailyQuestion('en', 'light');
 
     expect(wrapper.get('button.btn').classes()).toContain('light');
+  });
+
+  it('initializes from the URL date and replaces it on date changes', async () => {
+    window.history.replaceState(null, '', '/?date=2024-02-29&source=share#question');
+    const wrapper = mountDailyQuestion();
+
+    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe('2024-02-29');
+    expect(wrapper.get('h2').text()).toBe(english.questions['2']['29']);
+
+    await wrapper.get('button[aria-label="Go to the next day"]').trigger('click');
+
+    expect(window.location.search).toBe('?date=2024-03-01&source=share');
+    expect(window.location.hash).toBe('#question');
+  });
+
+  it('falls back to today and removes an invalid date query parameter', async () => {
+    window.history.replaceState(null, '', '/?date=2024-02-30&source=share');
+    const wrapper = mountDailyQuestion();
+
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe('2024-02-28');
+    expect(window.location.search).toBe('?source=share');
+  });
+
+  it('supports arrow-key navigation without intercepting date input keys', async () => {
+    const wrapper = mountDailyQuestion();
+    const dateInput = wrapper.find<HTMLInputElement>('input[type="date"]');
+    const inputKey = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+
+    dateInput.element.dispatchEvent(inputKey);
+    expect(dateInput.element.value).toBe('2024-02-28');
+
+    const navigationKey = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    document.dispatchEvent(navigationKey);
+    await wrapper.vm.$nextTick();
+
+    expect(dateInput.element.value).toBe('2024-02-29');
+    expect(navigationKey.defaultPrevented).toBe(true);
+    expect(window.location.search).toBe('?date=2024-02-29');
+  });
+
+  it('navigates on deliberate horizontal swipes but ignores vertical gestures', async () => {
+    const wrapper = mountDailyQuestion();
+    const question = wrapper.get('.question').element;
+
+    question.dispatchEvent(createTouchEvent('touchstart', 160, 80));
+    question.dispatchEvent(createTouchEvent('touchend', 90, 90));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe('2024-02-29');
+
+    question.dispatchEvent(createTouchEvent('touchstart', 100, 80));
+    question.dispatchEvent(createTouchEvent('touchend', 90, 160));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe('2024-02-29');
+  });
+
+  it('updates the displayed date when browser history changes the URL', async () => {
+    const wrapper = mountDailyQuestion();
+
+    window.history.replaceState(null, '', '/?date=2024-03-01');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe('2024-03-01');
+    expect(wrapper.get('h2').text()).toBe(english.questions['3']['1']);
   });
 });

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Daily Questions is a Vue 3 + TypeScript single-page application that presents one question for each day of the year. Users can view today's question, navigate by date or previous/next-day controls, and switch between English and Italian.
+Daily Questions is a Vue 3 + TypeScript single-page application that presents one question for each day of the year. Users can view today's question, navigate by date, previous/next-day controls, keyboard arrows, or horizontal swipes, share selected dates through the URL, and switch between English and Italian.
 
 - The application is built with Vite.
 - English and Italian translations are stored in JSON locale files.
@@ -43,7 +43,7 @@ The development server is configured for `http://localhost:5173/`.
 ## Project Structure
 
 - `src/App.vue`: Root component; manages locale persistence and system theme detection.
-- `src/components/DailyQuestion.vue`: Loads and displays questions; handles date navigation and day-change refresh behavior.
+- `src/components/DailyQuestion.vue`: Loads and displays questions; handles date navigation, URL state, keyboard/swipe controls, and day-change refresh behavior.
 - `src/main.ts`: Initializes Vue, Vue I18n, locale detection, persisted locale, and date formats.
 - `src/locales/en.json`: English UI strings and questions.
 - `src/locales/it.json`: Italian UI strings and questions.
@@ -97,6 +97,9 @@ Use Luxon for date operations. Do not use the native `Date` constructor in appli
 - Use Luxon's day granularity for date comparisons: `dateTime.hasSame(otherDate, 'day')`.
 - Use Luxon for leap-year checks and ISO date formatting.
 - Format stored date values with `yyyy-MM-dd`.
+- Read a valid `?date=yyyy-MM-dd` query parameter on startup; invalid dates fall back to today.
+- Keep the selected date in the URL with `history.replaceState` when it changes, preserving other query parameters and the hash without adding one history entry per date.
+- Sync the displayed date when a `popstate` event changes the URL.
 - Refresh the displayed question when a locale or selected date changes.
 
 ## Component Conventions
@@ -120,11 +123,12 @@ Component style:
 
 ## Lifecycle and Browser Behavior
 
-`DailyQuestion.vue` listens for the `visibilitychange` event to detect when the browser tab becomes visible again. If the calendar day has changed, it refreshes from today's date while preserving navigation behavior.
+`DailyQuestion.vue` listens for `visibilitychange` to detect when the browser tab becomes visible again. If the calendar day has changed, it refreshes from today's date while preserving navigation behavior. It also listens for keyboard arrows and browser `popstate` events, and handles horizontal touch swipes.
 
 - Always remove listeners in `onBeforeUnmount`.
 - Keep date refresh behavior focused on day granularity.
 - Preserve navigation to previous, next, and specifically selected dates.
+- Ignore arrow-key navigation when an interactive control is focused; ignore swipe gestures that start on controls or are primarily vertical.
 
 ## CI/CD
 
