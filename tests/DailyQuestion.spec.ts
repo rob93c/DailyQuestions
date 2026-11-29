@@ -5,7 +5,7 @@ import DailyQuestion from '../src/components/DailyQuestion.vue';
 import english from '../src/locales/en.json';
 import italian from '../src/locales/it.json';
 
-const mountDailyQuestion = (locale = 'en', theme = 'dark') => {
+const mountDailyQuestion = (locale = 'en', theme = 'dark', attachTo?: string | Element) => {
   const i18n = createI18n({
     legacy: false,
     locale,
@@ -22,6 +22,7 @@ const mountDailyQuestion = (locale = 'en', theme = 'dark') => {
       plugins: [i18n],
       provide: { theme },
     },
+    attachTo,
   });
 };
 
@@ -295,12 +296,13 @@ describe('DailyQuestion', () => {
   });
 
   it('supports arrow-key navigation without intercepting date input keys', async () => {
-    const wrapper = mountDailyQuestion();
+    const wrapper = mountDailyQuestion('en', 'dark', document.body);
     const dateInput = wrapper.find<HTMLInputElement>('input[type="date"]');
     const inputKey = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
 
     dateInput.element.dispatchEvent(inputKey);
     expect(dateInput.element.value).toBe('2024-02-28');
+    expect(inputKey.defaultPrevented).toBe(false);
 
     const navigationKey = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
     document.dispatchEvent(navigationKey);
@@ -309,6 +311,7 @@ describe('DailyQuestion', () => {
     expect(dateInput.element.value).toBe('2024-02-29');
     expect(navigationKey.defaultPrevented).toBe(true);
     expect(window.location.search).toBe('?date=2024-02-29');
+    wrapper.unmount();
   });
 
   it('navigates on deliberate horizontal swipes but ignores vertical gestures', async () => {
