@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, provide, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStorage } from '@vueuse/core';
 import DailyQuestion from "./components/DailyQuestion.vue";
@@ -12,14 +12,24 @@ watch(locale, (newLocale) => {
 });
 
 const theme = ref('dark');
+let themeMediaQuery: MediaQueryList | undefined;
+
+const onThemeChange = (event: MediaQueryListEvent) => {
+  theme.value = event.matches ? 'dark' : 'light';
+};
 
 onMounted(() => {
-  const isDarkTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  theme.value = isDarkTheme ? 'dark' : 'light';
+  if (!window.matchMedia) {
+    return;
+  }
 
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-    theme.value = e.matches ? 'dark' : 'light';
-  });
+  themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  theme.value = themeMediaQuery.matches ? 'dark' : 'light';
+  themeMediaQuery.addEventListener('change', onThemeChange);
+});
+
+onBeforeUnmount(() => {
+  themeMediaQuery?.removeEventListener('change', onThemeChange);
 });
 
 provide('theme', theme);
